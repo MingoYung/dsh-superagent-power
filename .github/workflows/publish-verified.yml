@@ -1,0 +1,69 @@
+name: Publish v0.1.3
+on:
+  push:
+    branches: ['release/v0.1.3']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'MingoYung/dsh-superagent-power' && github.event.deleted == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 2cffff50d1feb407bf28423e6ba64ba5d372bbfc
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.16.0'
+      - name: Build the tested commit
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org --replace-registry-host=always
+          npm run build
+          npm pack --ignore-scripts --silent
+      - name: Verify the complete package against the tested files
+        run: |
+          python3 - <<'PY'
+          import hashlib, tarfile
+          expected = {
+            "package/LICENSE": "8c411978d17ae545ca47c7ef647ee692c39fc3342524fcf0c1ae8b2e5d303a9f",
+            "package/bridge.js": "abb0d9bda89f4e00e48a8aea3aadde46e8dbd4d4db08afda71c04d4b03efc1bd",
+            "package/lib/client.js": "6ce2f0966b4f569e7b89ee9d30b6c4ab0b7fdcd08e4c74ef6f7aa4f1adb35aac",
+            "package/lib/index.js": "ca925dd4e34836b838cec00772cca1da2f4a696ae120c34b9c4351905b5f77bd",
+            "package/transport.js": "4f3788bdd37ed6d632321e35f9a67e704c1f7f7a28f138b42b983da59dce59ca",
+            "package/package.json": "747f9ba4b6fee8ddaf690d4705215a48c353015bbfb2fb17eff23efc7575488b",
+            "package/CONTRIBUTING.md": "1d1ec7077592a908b0926f8e869727c7b4eca825f4d36b2ec7c43ae33e4f278a",
+            "package/docs/design.md": "a8114d15f910913c13c1a6bbedf91ef0bb7910c795f2dcc3d53be142ea691786",
+            "package/docs/installation.md": "9a164e03545f602b43d07f0b08c32b9cdf79c68ec238721d09716cc8779fa48a",
+            "package/README.md": "b8951bfbbc6a3a92111502c44256ee80335745556c970212b9867498f4af3294",
+            "package/docs/verification.md": "1a1b5cf74e31909472b0fdd59d3d6f0066b595aeff8452ad9d493b4694d25ca2",
+            "package/THIRD_PARTY_NOTICES.txt": "079e9a1ed2f5be9c9d05fe64729d59dd0edbd034ce45118233a6c7e293f73a42",
+            "package/cordis.patch.yml": "74297f47181c0f7b1ec41fafb80f5ebe11ec180bf36e4238b8e2e0b44fcaf76b",
+            "package/examples/desktop.patch.example.yml": "8081ce56edf860d9d2f4a00271170e0bef78f5bef903c3c4595c2cb841082784",
+            "package/examples/superagent.patch.example.yml": "7f01cf2a0c97fa0af5807cade79dd52689739ed9573730c05fe70bb684681ecd"
+          }
+          actual = {}
+          with tarfile.open('local-superagent-power-0.1.3.tgz', 'r:gz') as package:
+              for f in package:
+                  if not f.isfile() or f.name in actual:
+                      raise SystemExit('Unexpected entry: ' + f.name)
+                  actual[f.name] = hashlib.sha256(package.extractfile(f).read()).hexdigest()
+          if actual != expected:
+              raise SystemExit('Unexpected files or contents: ' + str(sorted(set(actual.items()) ^ set(expected.items()))))
+          print('Validated all', len(actual), 'files')
+          PY
+          cat > "$RUNNER_TEMP/notes.md" <<'RELEASE'
+          适配 DSH NEXT 2.0.29-next（DSH 0.3.0-rc.3），验证新版认证接口。
+          
+          Windows 桌面开关用于控制独立的 Super-agent 后台进程。需预先配置独立 Profile、Node 24+ 和 DSH CLI，并在该 Profile 注册包内的 bridge.js。
+          RELEASE
+          echo >> "$RUNNER_TEMP/notes.md"
+          echo "SHA-256 · $(sha256sum local-superagent-power-0.1.3.tgz | cut -d' ' -f1)" >> "$RUNNER_TEMP/notes.md"
+      - name: Publish v0.1.3 from the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.3 local-superagent-power-0.1.3.tgz --repo MingoYung/dsh-superagent-power --target 2cffff50d1feb407bf28423e6ba64ba5d372bbfc --title 'Super-agent 开关 v0.1.3' --notes-file "$RUNNER_TEMP/notes.md"
