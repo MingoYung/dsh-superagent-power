@@ -8,7 +8,7 @@ import * as plugin from '../lib/index.js';
 const require = createRequire(new URL('../package.json', import.meta.url));
 const load = name => import(pathToFileURL(require.resolve(name)).href);
 const { Context, Service } = await load('@deepseek-ai/cordis');
-const { HostConnectionService } = await load('@deepseek-ai/dsh-client-connection');
+const { HostConnectionService, ConnectionAuthentication } = await load('@deepseek-ai/dsh-client-connection');
 const clientGateway = await load('@deepseek-ai/dsh-api-gateway/client');
 const Gateway = await load('@deepseek-ai/dsh-api-gateway');
 const RemoteAccess = await load('@deepseek-ai/dsh-api-remote-access');
@@ -20,7 +20,8 @@ test('native Gateway validates global methods and denies an unprivileged peer', 
   const host = new Context(); t.after(() => host.fiber.dispose());
   await host.plugin(Typert.default || Typert);
   await host.plugin(RemoteAccess.default || RemoteAccess);
-  await host.plugin({ name: 'connection-fixture', apply(ctx) { new HostConnectionService(ctx, ['localhost'], {}); } });
+  if (ConnectionAuthentication) await host.plugin(ConnectionAuthentication);
+  await host.plugin({ name: 'connection-fixture', inject: ConnectionAuthentication ? ['connection.authentication'] : [], apply(ctx) { new HostConnectionService(ctx, ['localhost'], {}); } });
   await host.plugin(Gateway.default || Gateway);
   await host.plugin(plugin, { homePath, profileName: 'fixture', port: 48343, nodePath: process.execPath,
     cliPath: fileURLToPath(new URL('./fixture-cli.mjs', import.meta.url)) });

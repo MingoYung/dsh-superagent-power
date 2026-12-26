@@ -25,6 +25,12 @@ jobs:
             cordis: 4.0.5
           - dsh: 0.2.2-rc.1
             cordis: 4.1.0
+          - dsh: 0.2.2-rc.3
+            cordis: 4.1.0
+          - dsh: 0.2.2-rc.5
+            cordis: 4.1.0
+          - dsh: 0.3.0-rc.3
+            cordis: 4.2.1
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4

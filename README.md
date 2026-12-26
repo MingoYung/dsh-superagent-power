@@ -95,7 +95,7 @@ npm pack
 
 ## 兼容范围与实现
 
-v0.1.1 明确支持 DSH `0.2.1-rc.4`、`0.2.1-rc.5` 和 `0.2.2-rc.1`。Windows 本机已检查 DSH NEXT `2.0.21-next` 和 `2.0.22-next`；新版对应 Cordis `4.1.0`。CI 对上述三个 DSH 版本分别运行同一组隔离测试。
+v0.1.3 支持 DSH `0.2.1-rc.4`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.3`、`0.2.2-rc.5` 和 `0.3.0-rc.3`。在 DSH NEXT 2.0.29-next 对应的内核依赖和 React 19 上验证了 Gateway 权限、参数校验和隔离 worker 启停。Windows 独立 Super-agent profile 的真实后台启停记录见 [验证记录](docs/verification.md)。
 
 2026-11-05 的升级检查确认：新版桌面仍能加载 Sup、打开面板并读取全局状态；新版 Gateway 和进程控制回归通过。独立 Super-agent 仍使用 CLI `0.2.1-rc.5`，其隔离 profile 启停及进程退出再次通过。桌面更新不等于独立 CLI 已更新；本次没有将 Super-agent 的运行时升级到 `0.2.2-rc.1`。详细实测与未测边界见 [验证记录](docs/verification.md)。
 
